@@ -1,0 +1,321 @@
+/// Arabic texts, keyed by the English text in the code (see `tr`).
+/// Simple Modern Standard Arabic, as in everyday apps.
+/// `{name}` placeholders must stay as they are.
+const Map<String, String> arabic = {
+  // Navigation
+  'Invite code (optional)': 'رمز الدعوة (اختياري)',
+  'Home': 'الرئيسية',
+  'History': 'السجل',
+  'Settings': 'الإعدادات',
+  'Skip': 'تخطٍّ',
+
+  // Onboarding
+  'Stay alert on every drive': 'ابقَ منتبهاً في كل رحلة',
+  'Next': 'التالي',
+  'An alarm within 2 seconds': 'تنبيه خلال ثانيتين',
+  'Eyes closing, head nodding or a phone in your hand triggers a loud alarm right away.':
+      'إغلاق العينين أو ميل الرأس أو حمل الهاتف يشغّل تنبيهاً عالياً فوراً.',
+  'No video leaves your phone': 'لا يغادر أي فيديو هاتفك',
+  'Video is checked on your phone and never saved. Only the trip summary is uploaded.':
+      'يُحلَّل الفيديو على هاتفك ولا يُحفظ أبداً. يُرفع ملخص الرحلة فقط.',
+  'Get started': 'ابدأ الآن',
+  'Already have an account? ': 'لديك حساب؟ ',
+  'Sign in': 'تسجيل الدخول',
+  'Eyes': 'العينان',
+  'Head': 'الرأس',
+  'Phone': 'الهاتف',
+  'Eyes close': 'إغلاق العينين',
+  'Alarm': 'تنبيه',
+  'Video': 'الفيديو',
+  'Stays on phone': 'يبقى على الهاتف',
+  'Trip summary': 'ملخص الرحلة',
+  'Uploaded': 'تم الرفع',
+  '{n}s': '{n} ث',
+
+  // Login
+  'Driver awake · Safe': 'السائق منتبه · آمن',
+  'Welcome back': 'مرحباً بعودتك',
+  'Sign in to start monitoring your trips.': 'سجّل الدخول لبدء مراقبة رحلاتك.',
+  'Your session expired. Please sign in again.':
+      'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.',
+  'Email': 'البريد الإلكتروني',
+  'Please enter your email': 'أدخل بريدك الإلكتروني',
+  'Enter a valid email address': 'أدخل بريداً إلكترونياً صحيحاً',
+  'Password': 'كلمة المرور',
+  'Please enter your password': 'أدخل كلمة المرور',
+  'Forgot password?': 'نسيت كلمة المرور؟',
+  "Don't have an account? ": 'ليس لديك حساب؟ ',
+  'Create one': 'أنشئ حساباً',
+  'By signing in you agree to our Terms and Privacy Policy.':
+      'بتسجيل الدخول، أنت توافق على الشروط وسياسة الخصوصية.',
+
+  // Forgot password
+  'We sent the link again.': 'أرسلنا الرابط مرة أخرى.',
+  "Enter the email you signed up with and we'll send you a link to reset your password.":
+      'أدخل البريد الإلكتروني الذي سجّلت به، وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.',
+  'Send reset link': 'إرسال رابط إعادة التعيين',
+  'Remembered it? ': 'تذكّرتها؟ ',
+  'Check your email': 'تحقّق من بريدك الإلكتروني',
+  'If an account exists for ': 'إذا كان هناك حساب مسجّل بـ ',
+  ", you'll get a link to reset your password.":
+      '، فستصلك رسالة برابط لإعادة تعيين كلمة المرور.',
+  'It may take a minute, so check your spam folder too.':
+      'قد يستغرق ذلك دقيقة، لذا تحقّق من مجلد الرسائل غير المرغوب فيها أيضاً.',
+  'Back to sign in': 'العودة لتسجيل الدخول',
+  'Resend in {n}s': 'إعادة الإرسال بعد {n} ث',
+  'Resend': 'إعادة الإرسال',
+  'Use a different email': 'استخدم بريداً آخر',
+
+  // Register
+  'Create account': 'إنشاء حساب',
+  'Full name': 'الاسم الكامل',
+  'Please enter your full name': 'أدخل اسمك الكامل',
+  'Password must be at least 8 characters': 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل',
+  'Confirm password': 'تأكيد كلمة المرور',
+  'Show password': 'إظهار كلمة المرور',
+  'Hide password': 'إخفاء كلمة المرور',
+  'Please confirm your password': 'أعد كتابة كلمة المرور',
+  'Passwords do not match': 'كلمتا المرور غير متطابقتين',
+  'I agree to the Terms and Privacy Policy. Only trip summaries are shared, never video.':
+      'أوافق على الشروط وسياسة الخصوصية. تتم مشاركة ملخصات الرحلات فقط، ولا تتم مشاركة الفيديو أبداً.',
+
+  // Permissions
+  'Camera permission is permanently denied. Enable it in Settings.':
+      'تم رفض إذن الكاميرا نهائياً. فعّله من الإعدادات.',
+  'Location permission is permanently denied. Please enable it in App Settings.':
+      'تم رفض إذن الموقع نهائياً. فعّله من إعدادات التطبيق.',
+  'Location permission is required to continue.': 'إذن الموقع مطلوب للمتابعة.',
+  'Two permissions to keep you safe': 'إذنان للحفاظ على سلامتك',
+  'We ask once. You can change this later in Settings.':
+      'نطلب ذلك مرة واحدة، ويمكنك تغييره لاحقاً من الإعدادات.',
+  'Camera': 'الكاميرا',
+  'Watches your eyes and head to spot drowsiness and phone use. Video stays on this phone.':
+      'تراقب عينيك ورأسك لاكتشاف النعاس واستخدام الهاتف. يبقى الفيديو على هذا الهاتف.',
+  'Allowed': 'مسموح',
+  'Allow camera': 'السماح بالكاميرا',
+  'Location (GPS)': 'الموقع (GPS)',
+  'Records your route so your trip summary shows where each alert happened.':
+      'يسجّل مسارك ليوضّح ملخص الرحلة مكان كل تنبيه.',
+  'Required': 'مطلوب',
+  'Requesting...': 'جارٍ الطلب...',
+  'Allow location': 'السماح بالموقع',
+  'Video never leaves this phone.': 'لا يغادر الفيديو هذا الهاتف أبداً.',
+  'Please enable location first to continue.': 'فعّل الموقع أولاً للمتابعة.',
+  'Continue': 'متابعة',
+
+  // Calibration
+  'No camera available on this device.': 'لا توجد كاميرا على هذا الجهاز.',
+  'Unable to access front camera.': 'تعذّر الوصول إلى الكاميرا الأمامية.',
+  'Failed to initialize camera.': 'تعذّر تشغيل الكاميرا.',
+  'Camera unavailable': 'الكاميرا غير متاحة',
+  'Looking for your face…': 'جارٍ البحث عن وجهك…',
+  'Hold still · face found': 'اثبت · تم العثور على وجهك',
+  'Calibrated': 'تمت المعايرة',
+  'Calibration': 'المعايرة',
+  'Sit as you drive and look at the road for 5 seconds.':
+      'اجلس كما تجلس أثناء القيادة وانظر إلى الطريق لمدة 5 ثوانٍ.',
+  'Learning your face': 'جارٍ التعرّف على وجهك',
+  'Done': 'تم',
+  'Calibrating… {n} s left': 'جارٍ المعايرة… متبقٍّ {n} ث',
+
+  // Home
+  'Good morning': 'صباح الخير',
+  'Good afternoon': 'مساء الخير',
+  'Good evening': 'مساء الخير',
+  '{greeting}, {name}': '{greeting} يا {name}',
+  'Private driver': 'سائق خاص',
+  'Fleet manager · Today, 09:12': 'مدير الأسطول · اليوم، 09:12',
+  'A note about early shifts': 'ملاحظة حول المناوبات المبكرة',
+  'Hi {name}, most of your alerts this week were before 8 AM. Please make sure you sleep at least 7 hours before the morning shift, and pull over if you feel tired. Thanks for driving safely.':
+      'مرحباً {name}، كانت معظم تنبيهاتك هذا الأسبوع قبل الساعة 8 صباحاً. احرص على النوم 7 ساعات على الأقل قبل المناوبة الصباحية، وتوقّف جانباً إذا شعرت بالتعب. شكراً لقيادتك الآمنة.',
+  'Based on 11 drowsiness alerts this week, mostly before 8 AM.':
+      'بناءً على 11 تنبيه نعاس هذا الأسبوع، معظمها قبل الساعة 8 صباحاً.',
+  'Confirm to start your next trip.': 'أكّد لبدء رحلتك التالية.',
+  'Mount your phone, camera facing you.': 'ثبّت هاتفك والكاميرا متجهة نحوك.',
+  'Start trip': 'ابدأ الرحلة',
+  'Tap to begin': 'اضغط للبدء',
+  'LAST TRIP': 'آخر رحلة',
+  'Loading…': 'جارٍ التحميل…',
+  'Getting your trips': 'جارٍ تحميل رحلاتك',
+  'No trips yet': 'لا توجد رحلات بعد',
+  'Your first trip will show up here.': 'ستظهر رحلتك الأولى هنا.',
+  '{error} · Tap to try again': '{error} · اضغط للمحاولة مرة أخرى',
+  'Something went wrong. Check your connection.': 'حدث خطأ. تحقّق من اتصالك بالإنترنت.',
+
+  // Risk
+  'Low': 'منخفضة',
+  'Medium': 'متوسطة',
+  'High': 'عالية',
+  '{level} risk': 'خطورة {level}',
+  '{level} severity': 'خطورة {level}',
+  'Low risk': 'خطورة منخفضة',
+  'Live': 'مباشر',
+  'No score': 'بلا تقييم',
+  'In progress': 'جارية',
+  'No alerts': 'لا توجد تنبيهات',
+  '1 alert': 'تنبيه واحد',
+  '{n} alerts': '{n} تنبيهات',
+  '{n} km': '{n} كم',
+  '{n} s': '{n} ث',
+
+  // History
+  'Trip history': 'سجل الرحلات',
+  'Try again': 'حاول مرة أخرى',
+  'Start a trip from Home. When it ends, it shows up here with its risk score.':
+      'ابدأ رحلة من الرئيسية. عند انتهائها ستظهر هنا مع تقييم الخطورة.',
+  'Avg score': 'متوسط التقييم',
+  'Avg score · {level}': 'متوسط التقييم · {level}',
+  'Trips · 7 days': 'الرحلات · 7 أيام',
+  'Alerts · 7 days': 'التنبيهات · 7 أيام',
+
+  // Settings
+  'Language': 'اللغة',
+  'Default': 'الافتراضية',
+  'Delete my trip data': 'حذف بيانات رحلاتي',
+  'This will remove your stored trip summaries and alert history from this session. This action cannot be undone.':
+      'سيؤدي ذلك إلى حذف ملخصات رحلاتك وسجل التنبيهات من هذه الجلسة. لا يمكن التراجع عن هذا الإجراء.',
+  'Cancel': 'إلغاء',
+  'Trip data deleted': 'تم حذف بيانات الرحلات',
+  'Delete': 'حذف',
+  'Alert volume': 'مستوى صوت التنبيه',
+  'Recalibrate face': 'إعادة معايرة الوجه',
+  'Cleared': 'تم الحذف',
+  'Sign out': 'تسجيل الخروج',
+  'ALERTS': 'التنبيهات',
+  'CAMERA': 'الكاميرا',
+  'LANGUAGE': 'اللغة',
+  'PRIVACY': 'الخصوصية',
+  'ACCOUNT': 'الحساب',
+
+  // Trip
+  'NO GPS': 'لا يوجد GPS',
+  'Monitoring starts in': 'تبدأ المراقبة خلال',
+  'Face found · camera ready': 'تم العثور على الوجه · الكاميرا جاهزة',
+  'Put your phone in the mount and look at the road.':
+      'ضع هاتفك في الحامل وانظر إلى الطريق.',
+  'TRIP TIME': 'مدة الرحلة',
+  'Hold to stop trip': 'اضغط مطولاً لإنهاء الرحلة',
+  'Camera on · not recording': 'الكاميرا تعمل · بدون تسجيل',
+  'Camera on': 'الكاميرا تعمل',
+  'Eyes on the road. Keep going.': 'انتبه للطريق. تابع القيادة.',
+  'Tired? Take a break soon.': 'هل تشعر بالتعب؟ خذ استراحة قريباً.',
+  'Alarm playing': 'التنبيه يعمل',
+  'Or tap anywhere to stop the alarm': 'أو اضغط في أي مكان لإيقاف التنبيه',
+  'SAFE': 'آمن',
+  'WARNING': 'تحذير',
+  'WAKE UP': 'استيقظ',
+  'Pull over safely when you can.': 'توقّف جانباً بأمان عندما تستطيع.',
+  'PHONE\nDOWN': 'اترك\nالهاتف',
+  'Eyes on the road.': 'انتبه للطريق.',
+  'Got it': 'حسناً',
+  'Keep holding to end the trip': 'استمر في الضغط لإنهاء الرحلة',
+  'Stop trip': 'إنهاء الرحلة',
+  'Keep holding...': 'استمر في الضغط...',
+  'Press and hold': 'اضغط مطولاً',
+  'Release to keep driving': 'ارفع إصبعك لمتابعة القيادة',
+  'Trip time {time}': 'مدة الرحلة {time}',
+  'Starting camera...': 'جارٍ تشغيل الكاميرا...',
+  'No camera': 'لا توجد كاميرا',
+  'Camera off': 'الكاميرا متوقفة',
+  'Retry': 'إعادة المحاولة',
+
+  // Trip summary
+  'Trip in progress': 'الرحلة جارية',
+  'Score after upload': 'التقييم بعد الرفع',
+  'Duration': 'المدة',
+  'Distance': 'المسافة',
+  'Alerts': 'التنبيهات',
+  'Alerts by type': 'التنبيهات حسب النوع',
+  'Alerts are counted on the server after the trip is uploaded.':
+      'تُحتسب التنبيهات على الخادم بعد رفع الرحلة.',
+  'No alerts on this trip. Nice driving.': 'لا توجد تنبيهات في هذه الرحلة. قيادة ممتازة.',
+  'Drowsiness': 'النعاس',
+  'Phone use': 'استخدام الهاتف',
+  'Timeline': 'التسلسل الزمني',
+  'Trip started': 'بدأت الرحلة',
+  'Trip ended': 'انتهت الرحلة',
+  'Eyes closed': 'إغلاق العينين',
+  'Yawn': 'تثاؤب',
+  'Head nodding': 'ميل الرأس',
+  'Alert': 'تنبيه',
+  'Trip summary uploaded': 'تم رفع ملخص الرحلة',
+  'Not uploaded yet': 'لم يتم الرفع بعد',
+  'Only the summary was sent. No video left the phone.':
+      'تم إرسال الملخص فقط، ولم يغادر أي فيديو الهاتف.',
+  'Trip upload is coming soon. No video left the phone.':
+      'رفع الرحلات قريباً. لم يغادر أي فيديو الهاتف.',
+
+  // Dates and times
+  'Today': 'اليوم',
+  'Yesterday': 'أمس',
+  'Trip': 'رحلة',
+  'now': 'الآن',
+  '{n} min': '{n} د',
+  '{n} h': '{n} س',
+  '{h} h {m} min': '{h} س {m} د',
+  'Monday': 'الاثنين',
+  'Tuesday': 'الثلاثاء',
+  'Wednesday': 'الأربعاء',
+  'Thursday': 'الخميس',
+  'Friday': 'الجمعة',
+  'Saturday': 'السبت',
+  'Sunday': 'الأحد',
+  'Mon': 'الاثنين',
+  'Tue': 'الثلاثاء',
+  'Wed': 'الأربعاء',
+  'Thu': 'الخميس',
+  'Fri': 'الجمعة',
+  'Sat': 'السبت',
+  'Sun': 'الأحد',
+  'Jan': 'يناير',
+  'Feb': 'فبراير',
+  'Mar': 'مارس',
+  'Apr': 'أبريل',
+  'May': 'مايو',
+  'Jun': 'يونيو',
+  'Jul': 'يوليو',
+  'Aug': 'أغسطس',
+  'Sep': 'سبتمبر',
+  'Oct': 'أكتوبر',
+  'Nov': 'نوفمبر',
+  'Dec': 'ديسمبر',
+
+  // Texts with apostrophes
+  "I've read it": 'قرأتها',
+  "Couldn't load your last trip": 'تعذّر تحميل آخر رحلة',
+  "Couldn't load your trips": 'تعذّر تحميل رحلاتك',
+  "Your phone's front camera watches your eyes, head and hands while you drive.":
+      'تراقب الكاميرا الأمامية في هاتفك عينيك ورأسك ويديك أثناء القيادة.',
+  "Didn't get it? ": 'لم تصلك؟ ',
+  "I'm awake": 'أنا مستيقظ',
+  "Couldn't load this trip": 'تعذّر تحميل هذه الرحلة',
+  '< 1 min': 'أقل من دقيقة',
+
+  // Server errors
+  'The server took too long to answer. Try again.': 'استغرق الخادم وقتاً طويلاً للرد. حاول مرة أخرى.',
+  'No internet connection.': 'لا يوجد اتصال بالإنترنت.',
+  'Could not connect to the server.': 'تعذّر الاتصال بالخادم.',
+  'Something went wrong ({code}).': 'حدث خطأ ({code}).',
+  'Server did not return a login token.': 'لم يُرجع الخادم بيانات الدخول.',
+  'Unexpected reply from the server.': 'ردّ غير متوقع من الخادم.',
+
+  // AI engine: calibration hints (checkPosition in packages/ai_engine)
+  'Put your face inside the oval': 'ضع وجهك داخل الإطار',
+  'Move closer to the camera': 'اقترب من الكاميرا',
+  'Move back from the camera': 'ابتعد قليلاً عن الكاميرا',
+  'Move right': 'تحرّك لليمين',
+  'Move left': 'تحرّك لليسار',
+  'Move down a little': 'انزل قليلاً',
+  'Move up a little': 'ارتفع قليلاً',
+  'Look straight at the camera': 'انظر مباشرةً إلى الكاميرا',
+  'Raise your head': 'ارفع رأسك',
+  'Lower your head': 'اخفض رأسك',
+  'Keep your head straight': 'اجعل رأسك مستقيماً',
+  'Calibration failed. Try again.': 'فشلت المعايرة. حاول مرة أخرى.',
+
+  // AI engine: warning reasons
+  'Your eyes are closing. Stay awake.': 'عيناك تُغلقان. ابقَ مستيقظاً.',
+  'Keep your head up. Look at the road.': 'ارفع رأسك وانظر إلى الطريق.',
+  'Your face is not visible. Look at the road.': 'وجهك غير ظاهر. انظر إلى الطريق.',
+  'Put the phone down.': 'ضع الهاتف جانباً.',
+};

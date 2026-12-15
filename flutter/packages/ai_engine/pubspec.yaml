@@ -1,0 +1,28 @@
+name: ai_engine
+description: "Drive Guard AI engine: on-device drowsiness and phone-use detection. Nothing leaves the phone."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+  flutter: '>=3.19.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Same version as the app, so there is only one camera plugin.
+  camera: ^0.11.0
+  # Runs the .tflite models (person 1). Android + iOS.
+  tflite_flutter: ^0.11.0
+  # The driver profile (person 2). Same version as the app.
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  # Read in the app as 'packages/ai_engine/assets/models/<name>.tflite'.
+  assets:
+    - assets/models/
