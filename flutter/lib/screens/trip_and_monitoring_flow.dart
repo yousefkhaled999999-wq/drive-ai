@@ -37,6 +37,9 @@ class TripTimerController {
   /// so they update one trip instead of making two.
   static String? tripId;
 
+  /// Server-side trip id returned by POST /trips. Null when offline/not uploaded yet.
+  static String? serverTripId;
+
   static Position? _lastPosition;
 
   static double _totalDistanceMeters = 0;

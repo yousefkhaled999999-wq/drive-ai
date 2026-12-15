@@ -235,7 +235,6 @@ class LocalTripStore {
       existingDeleted.toList(),
     );
   }
-}
 
   static Future<List<Trip>> getPendingTrips({String? userId}) async {
     final trips = await getTrips(userId: userId);
@@ -304,3 +303,4 @@ class LocalTripStore {
     list.sort((a, b) => (b.startTime ?? epoch).compareTo(a.startTime ?? epoch));
     return list;
   }
+}

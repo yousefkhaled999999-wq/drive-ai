@@ -18,6 +18,8 @@ import jwt
 from security import decode_token
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from typing import Optional
+
 DASHBOARD_URL = os.getenv("DASHBOARD_URL", "http://localhost:5173")
 
 app = FastAPI(title="Drive Guard API")
@@ -796,7 +798,6 @@ def accept_invite(body: AcceptInviteIn, db: Session = Depends(get_db)):
 # ==============================
 # REPORTS
 # ==============================
-from typing import Optional
 
 
 def report_windows(period: str, date_str: Optional[str]):

@@ -305,6 +305,10 @@ class ApiService {
         response = await client
             .post(uri, headers: headers, body: jsonEncode(body ?? {}))
             .timeout(_timeout);
+      } else if (method == 'PATCH') {
+        response = await client
+            .patch(uri, headers: headers, body: jsonEncode(body ?? {}))
+            .timeout(_timeout);
       } else {
         response = await client.get(uri, headers: headers).timeout(_timeout);
       }
