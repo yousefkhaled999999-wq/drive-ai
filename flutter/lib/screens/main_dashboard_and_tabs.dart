@@ -424,12 +424,14 @@ class _RiskBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isPendingUpload = (trip.uploadStatus ?? '').toUpperCase() == 'PENDING';
     final pending = trip.inProgress || trip.riskValue == null;
     final style = _RiskStyle.of(trip.riskLevel);
-    final text = pending
+    final base = pending
         ? (trip.inProgress ? tr('Live') : tr('No score'))
-        : '${trip.riskValue} · ${tr(style.word)}';
-    final fg = pending ? AppColorsDark.textSecondary : style.text;
+        : '${trip.riskValue} - ${tr(style.word)}';
+    final text = (!pending && isPendingUpload) ? '$base • ${tr('Pending upload')}' : base;
+    final fg = (pending || isPendingUpload) ? AppColorsDark.textSecondary : style.text;
     final icon = style.icon == _riskHighIcon
         ? SvgPicture.string(_octagonOutlineSvg,
             width: 12, height: 12, colorFilter: ColorFilter.mode(fg, BlendMode.srcIn))
@@ -440,9 +442,9 @@ class _RiskBadge extends StatelessWidget {
       height: 26,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: pending ? AppColorsDark.bgRaised : style.subtle,
+        color: (pending || isPendingUpload) ? AppColorsDark.bgRaised : style.subtle,
         borderRadius: BorderRadius.circular(AppRadius.full),
-        border: Border.all(color: pending ? AppColorsDark.borderDefault : style.border),
+        border: Border.all(color: (pending || isPendingUpload) ? AppColorsDark.borderDefault : style.border),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -477,8 +479,9 @@ class _LastTripCardState extends State<_LastTripCard> {
   late Future<List<Trip>> _trips = _loadTrips();
 
   Future<List<Trip>> _loadTrips() async {
+    // Best-effort retry for pending local uploads.
+    await LocalTripStore.syncPendingTrips();
     final localTrips = await LocalTripStore.getTrips();
-    final deletedIds = await LocalTripStore.getDeletedTripIds();
     List<Trip> remoteTrips = const [];
     Object? remoteError;
 
@@ -492,19 +495,7 @@ class _LastTripCardState extends State<_LastTripCard> {
       throw remoteError;
     }
 
-    final mergedById = <String, Trip>{};
-    for (final t in [...remoteTrips, ...localTrips]) {
-      if (t.id.isNotEmpty && deletedIds.contains(t.id)) continue;
-      mergedById[t.id] = t;
-    }
-
-    final all = mergedById.values.toList()
-      ..sort((a, b) {
-        final aTime = a.startTime ?? DateTime.fromMillisecondsSinceEpoch(0);
-        final bTime = b.startTime ?? DateTime.fromMillisecondsSinceEpoch(0);
-        return bTime.compareTo(aTime);
-      });
-    return all;
+    return LocalTripStore.mergedTrips(remoteTrips);
   }
 
   void _retry() => setState(() => _trips = _loadTrips());
@@ -909,8 +900,9 @@ class _TripHistoryScreenState extends State<TripHistoryScreen> {
   late Future<List<Trip>> _trips = _loadTrips();
 
   Future<List<Trip>> _loadTrips() async {
+    // Best-effort retry for pending local uploads.
+    await LocalTripStore.syncPendingTrips();
     final localTrips = await LocalTripStore.getTrips();
-    final deletedIds = await LocalTripStore.getDeletedTripIds();
     List<Trip> remoteTrips = const [];
     Object? remoteError;
 
@@ -924,19 +916,7 @@ class _TripHistoryScreenState extends State<TripHistoryScreen> {
       throw remoteError;
     }
 
-    final mergedById = <String, Trip>{};
-    for (final t in [...remoteTrips, ...localTrips]) {
-      if (t.id.isNotEmpty && deletedIds.contains(t.id)) continue;
-      mergedById[t.id] = t;
-    }
-
-    final all = mergedById.values.toList()
-      ..sort((a, b) {
-        final aTime = a.startTime ?? DateTime.fromMillisecondsSinceEpoch(0);
-        final bTime = b.startTime ?? DateTime.fromMillisecondsSinceEpoch(0);
-        return bTime.compareTo(aTime);
-      });
-    return all;
+    return LocalTripStore.mergedTrips(remoteTrips);
   }
 
   Future<void> _reload() async {

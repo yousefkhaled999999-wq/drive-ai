@@ -272,29 +272,38 @@ def get_trips(
 
 @app.get("/trips/{trip_id}")
 def get_trip(
-    trip_id: UUID,
+    trip_id: str,
     user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    trip = visible_trips_query(db, user).filter(
-        Trip.id == trip_id
-    ).first()
+    trip = None
+    try:
+        trip_uuid = UUID(trip_id)
+        trip = visible_trips_query(db, user).filter(Trip.id == trip_uuid).first()
+    except Exception:
+        pass
+    if not trip:
+        trip = visible_trips_query(db, user).filter(Trip.client_trip_id == str(trip_id)).first()
 
     if not trip:
         raise AppError(404, "TRIP_NOT_FOUND", "Trip not found.")
 
-    return trip_json(trip)
+    return {"trip": trip_json(trip)}
 
 
 @app.get("/trips/{trip_id}/events")
 def get_trip_events(
-    trip_id: UUID,
+    trip_id: str,
     user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    trip = visible_trips_query(db, user).filter(
-        Trip.id == trip_id
-    ).first()
+    trip = None
+    try:
+        trip = visible_trips_query(db, user).filter(Trip.id == UUID(trip_id)).first()
+    except Exception:
+        trip = None
+    if not trip:
+        trip = visible_trips_query(db, user).filter(Trip.client_trip_id == str(trip_id)).first()
 
     if not trip:
         raise AppError(404, "TRIP_NOT_FOUND", "Trip not found.")
@@ -389,6 +398,56 @@ def _apply_trip_fields(trip: Trip, body, partial: bool = False):
             setattr(trip, attr, value)
 
 
+def _severity_for(ev_type: str, duration_sec: Optional[float]) -> str:
+    d = float(duration_sec or 0)
+    if ev_type in ("EYE_CLOSURE", "HEAD_NOD"):
+        if d >= 5:
+            return "HIGH"
+        if d >= 3:
+            return "MEDIUM"
+        return "LOW"
+    if ev_type == "PHONE_USE":
+        if d >= 10:
+            return "HIGH"
+        if d >= 5:
+            return "MEDIUM"
+        return "LOW"
+    # YAWN or other known types
+    return "LOW"
+
+
+def _risk_points(ev_type: str, severity: str) -> int:
+    if ev_type == "YAWN":
+        return 2
+    return {"LOW": 5, "MEDIUM": 10, "HIGH": 20}.get(severity, 5)
+
+
+def _recalc_trip(trip: Trip, events: list[RiskEvent], *, force: bool = False):
+    """Recalculate risk/counts from stored events.
+
+    If there are no events, keep existing/client-provided values unless force=True.
+    """
+    if not events and not force:
+        # No events stored (yet). Keep provided values but normalize level if needed.
+        if trip.risk_value is not None:
+            trip.risk_level = lvl(trip.risk_value)
+        return
+    drowsy = 0
+    phone = 0
+    score = 0
+    for e in events:
+        et = (e.type or "").upper()
+        if et == "PHONE_USE":
+            phone += 1
+        elif et in ("EYE_CLOSURE", "HEAD_NOD", "YAWN"):
+            drowsy += 1
+        score += _risk_points(et, (e.severity or "LOW").upper())
+    trip.drowsy_count = drowsy
+    trip.phone_count = phone
+    trip.risk_value = min(100, score)
+    trip.risk_level = lvl(trip.risk_value)
+
+
 def _add_trip_events(db: Session, trip: Trip, events: list[TripEventIn]):
     allowed = {"EYE_CLOSURE", "HEAD_NOD", "YAWN", "PHONE_USE"}
     existing = {
@@ -398,20 +457,23 @@ def _add_trip_events(db: Session, trip: Trip, events: list[TripEventIn]):
     for ev in events:
         ev_type = (ev.type or "EVENT").upper()
         if ev_type not in allowed:
-            # Keep tolerant: accept known types; ignore unknowns.
             continue
         t = _event_time(ev)
         key = (ev_type, t, ev.durationSec)
         if key in existing:
             continue
+        severity = _severity_for(ev_type, ev.durationSec)
         db.add(RiskEvent(
             trip_id=trip.id,
             type=ev_type,
             start_time=t,
             duration_sec=ev.durationSec,
-            severity=(ev.severity.upper() if isinstance(ev.severity, str) else ev.severity),
+            severity=severity,
         ))
         existing.add(key)
+    db.flush()
+    all_events = db.query(RiskEvent).filter(RiskEvent.trip_id == trip.id).all()
+    _recalc_trip(trip, all_events)
 
 
 @app.post("/trips", status_code=201)
@@ -419,11 +481,13 @@ def create_trip(body: TripCreateIn, user: User = Depends(current_user), db: Sess
     if user.role != "DRIVER":
         raise AppError(403, "FORBIDDEN", "Only drivers can create trips.")
 
+    is_new = True
     trip = db.query(Trip).filter(Trip.client_trip_id == body.clientTripId).first()
     if trip:
         if trip.driver_id != user.id:
             raise AppError(403, "FORBIDDEN", "You don't have access to this trip.")
         _apply_trip_fields(trip, body, partial=False)
+        is_new = False
     else:
         trip = Trip(
             client_trip_id=body.clientTripId,
@@ -443,24 +507,28 @@ def create_trip(body: TripCreateIn, user: User = Depends(current_user), db: Sess
     _add_trip_events(db, trip, body.events or [])
     db.commit()
     db.refresh(trip)
-    return trip_json(trip)
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=201 if is_new else 200, content={"trip": trip_json(trip)})
 
 
 @app.patch("/trips/{trip_id}")
 def patch_trip(
-    trip_id: UUID,
+    trip_id: str,
     body: TripPatchIn,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    trip = db.get(Trip, trip_id)
+    trip = None
+    try:
+        trip_uuid = UUID(trip_id)
+        trip = db.get(Trip, trip_uuid)
+    except Exception:
+        trip_uuid = None
     if not trip:
-        # also allow client_trip_id lookup
         trip = db.query(Trip).filter(Trip.client_trip_id == str(trip_id)).first()
-    if not trip:
-        # try visible lookup by UUID
+    if not trip and 'trip_uuid' in locals() and trip_uuid is not None:
         try:
-            trip = visible_trips_query(db, user).filter(Trip.id == trip_id).first()
+            trip = visible_trips_query(db, user).filter(Trip.id == trip_uuid).first()
         except Exception:
             trip = None
     if not trip:
@@ -474,12 +542,18 @@ def patch_trip(
 
 @app.post("/trips/{trip_id}/events", status_code=201)
 def add_trip_events(
-    trip_id: UUID,
+    trip_id: str,
     body: TripEventsIn,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    trip = db.get(Trip, trip_id)
+    trip = None
+    try:
+        trip = db.get(Trip, UUID(trip_id))
+    except Exception:
+        trip = None
+    if not trip:
+        trip = db.query(Trip).filter(Trip.client_trip_id == str(trip_id)).first()
     if not trip:
         raise AppError(404, "TRIP_NOT_FOUND", "Trip not found.")
     _ensure_trip_owner(trip, user)

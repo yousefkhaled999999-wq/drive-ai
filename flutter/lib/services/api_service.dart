@@ -93,6 +93,8 @@ class Trip {
     this.riskLevel,
     this.drowsyCount = 0,
     this.phoneCount = 0,
+    this.uploadStatus,
+    this.serverTripId,
   });
 
   final String id;
@@ -106,6 +108,10 @@ class Trip {
   final RiskLevel? riskLevel;
   final int drowsyCount;
   final int phoneCount;
+  /// Local-only sync state: PENDING / UPLOADED / null (unknown/remote).
+  final String? uploadStatus;
+  /// Server trip id once uploaded (may equal id for remote trips).
+  final String? serverTripId;
 
   bool get inProgress => status.toUpperCase() == 'IN_PROGRESS';
   int get alerts => drowsyCount + phoneCount;
@@ -146,7 +152,7 @@ class Trip {
   factory Trip.fromJson(Map json) {
     final value = _num(_pick(json, ['riskValue', 'riskScore', 'score']))?.round();
     return Trip(
-      id: '${_pick(json, ['id', 'tripId']) ?? ''}',
+      id: '${_pick(json, ['id', 'tripId', 'clientTripId']) ?? ''}',
       status: (_pick(json, ['status', 'state']) ?? 'ENDED').toString(),
       startTime: _date(_pick(json, ['startTime', 'startedAt', 'start_time'])),
       endTime: _date(_pick(json, ['endTime', 'endedAt', 'end_time'])),
@@ -167,6 +173,8 @@ class Trip {
             'phoneUseCount',
           ]))?.toInt() ??
           0,
+      uploadStatus: _pick(json, ['uploadStatus', 'upload_status'])?.toString(),
+      serverTripId: _pick(json, ['serverTripId', 'server_trip_id'])?.toString(),
     );
   }
 }
@@ -296,10 +304,6 @@ class ApiService {
       if (method == 'POST') {
         response = await client
             .post(uri, headers: headers, body: jsonEncode(body ?? {}))
-            .timeout(_timeout);
-      } else if (method == 'PATCH') {
-        response = await client
-            .patch(uri, headers: headers, body: jsonEncode(body ?? {}))
             .timeout(_timeout);
       } else {
         response = await client.get(uri, headers: headers).timeout(_timeout);
@@ -498,11 +502,6 @@ class ApiService {
     return Trip.fromJson(map);
   }
 
-  /// `GET /trips/{id}/events`, oldest first.
-  static Future<List<TripEvent>> getTripEvents(String id) async {
-    final data = await _send('GET', '/trips/${Uri.encodeComponent(id)}/events');
-    return TripEvent.listFrom(data);
-  }
 
   static Map<String, dynamic> _tripBody(Trip trip) => {
         'clientTripId': trip.id,
@@ -521,7 +520,11 @@ class ApiService {
         'phoneCount': trip.phoneCount,
       };
 
-  /// POST /trips: create/update the current trip on the server.
+  /// Alias to match PDF/backend naming.
+  static Future<Trip> uploadTrip(Trip trip, {List<TripEvent> events = const []}) =>
+      createTrip(trip, events: events);
+
+  /// `POST /trips`: create/update the current trip on the server.
   static Future<Trip> createTrip(Trip trip, {List<TripEvent> events = const []}) async {
     final data = await _send(
       'POST',
@@ -548,20 +551,20 @@ class ApiService {
     return Trip.fromJson(Map<String, dynamic>.from(map));
   }
 
-  /// PATCH /trips/{id}: update an existing trip.
+  /// `PATCH /trips/{id}`: update an existing trip.
   static Future<Trip> updateTrip(String id, Map<String, dynamic> patch) async {
-    final data = await _send('PATCH', '/trips/\', body: patch);
+    final data = await _send('PATCH', '/trips/${Uri.encodeComponent(id)}', body: patch);
     final map = data is Map && data['trip'] is Map ? data['trip'] : data;
     if (map is! Map) throw ApiException(tr('Unexpected reply from the server.'));
     return Trip.fromJson(Map<String, dynamic>.from(map));
   }
 
-  /// POST /trips/{id}/events: add alert events for a trip.
+  /// `POST /trips/{id}/events`: add alert events for a trip.
   static Future<void> addTripEvents(String id, List<TripEvent> events) async {
     if (events.isEmpty) return;
     await _send(
       'POST',
-      '/trips/\/events',
+      '/trips/${Uri.encodeComponent(id)}/events',
       body: {
         'events': events
             .map((e) => {
@@ -579,6 +582,12 @@ class ApiService {
       },
     );
   }
+  /// `GET /trips/{id}/events`, oldest first.
+  static Future<List<TripEvent>> getTripEvents(String id) async {
+    final data = await _send('GET', '/trips/${Uri.encodeComponent(id)}/events');
+    return TripEvent.listFrom(data);
+  }
+
   /// Splash check of the saved sign-in. Never throws: the splash waits on it.
   static Future<SessionStatus> restoreSession() async {
     try {
@@ -611,4 +620,3 @@ class ApiService {
     await _storage.delete(key: _userKey);
   }
 }
-

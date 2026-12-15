@@ -37,9 +37,6 @@ class TripTimerController {
   /// so they update one trip instead of making two.
   static String? tripId;
 
-  /// Server-side trip id returned by POST /trips. Null when offline or not created.
-  static String? serverTripId;
-
   static Position? _lastPosition;
 
   static double _totalDistanceMeters = 0;
@@ -119,19 +116,26 @@ class TripTimerController {
     await startTracking();
   }
 
+  static Trip buildTrip({required String status, String? uploadStatus}) {
+    return Trip(
+      id: tripId ?? '',
+      status: status,
+      startTime: startedAt,
+      endTime: endedAt,
+      distanceKm: distanceKm.value,
+      drowsyCount: drowsyAlertsCount,
+      phoneCount: phoneAlertsCount,
+      uploadStatus: uploadStatus,
+      serverTripId: serverTripId,
+    );
+  }
+
   static Future<void> syncStartToServer() async {
     final id = tripId;
     if (id == null) return;
     try {
-      final created = await ApiService.createTrip(
-        Trip(
-          id: id,
-          status: 'IN_PROGRESS',
-          startTime: startedAt,
-          distanceKm: 0,
-          drowsyCount: 0,
-          phoneCount: 0,
-        ),
+      final created = await ApiService.uploadTrip(
+        buildTrip(status: 'IN_PROGRESS', uploadStatus: 'PENDING'),
       );
       serverTripId = created.id;
     } catch (_) {
@@ -139,29 +143,25 @@ class TripTimerController {
     }
   }
 
-  static Future<void> syncEndToServer(Trip trip, List<TripEvent> events) async {
+  static Future<bool> syncEndToServer(Trip trip, List<TripEvent> events) async {
     try {
-      String? sid = serverTripId;
-      sid ??= (await ApiService.createTrip(trip, events: events)).id;
+      final uploaded = await ApiService.uploadTrip(trip, events: events);
+      final sid = uploaded.id.isNotEmpty ? uploaded.id : serverTripId;
       serverTripId = sid;
-      await ApiService.updateTrip(sid, {
-        'status': trip.status,
-        'startTime': trip.startTime?.toUtc().toIso8601String(),
-        'endTime': trip.endTime?.toUtc().toIso8601String(),
-        'distanceKm': trip.distanceKm,
-        'riskValue': trip.riskValue,
-        'riskLevel': switch (trip.riskLevel) {
-          RiskLevel.low => 'LOW',
-          RiskLevel.medium => 'MEDIUM',
-          RiskLevel.high => 'HIGH',
-          null => null,
-        },
-        'drowsyCount': trip.drowsyCount,
-        'phoneCount': trip.phoneCount,
-      });
-      await ApiService.addTripEvents(sid, events);
+      if (sid != null && sid.isNotEmpty) {
+        await ApiService.updateTrip(sid, {
+          'status': trip.status,
+          'startTime': trip.startTime?.toUtc().toIso8601String(),
+          'endTime': trip.endTime?.toUtc().toIso8601String(),
+          'distanceKm': trip.distanceKm,
+          'drowsyCount': trip.drowsyCount,
+          'phoneCount': trip.phoneCount,
+        });
+        await ApiService.addTripEvents(sid, events);
+      }
+      return true;
     } catch (_) {
-      // Offline or server unavailable: local draft remains on device.
+      return false;
     }
   }
 
@@ -338,8 +338,6 @@ class _StartTripCountdownScreenState extends State<StartTripCountdownScreen>
     await _flash.forward();
     await started;
     if (!mounted || _cancelled) return;
-    // Best-effort: create the trip on the server (keeps local if offline).
-    unawaited(TripTimerController.syncStartToServer());
     _handedOver = true;
     Navigator.of(context).pushReplacement(
       fadeRoute(const LiveMonitoringSafeScreen()),
@@ -1463,21 +1461,28 @@ class _StopTripHoldScreenState extends State<StopTripHoldScreen>
     TripTimerController.stop();
 
     final recordedEvents = List<TripEvent>.from(TripTimerController.events);
-    final draftTrip = Trip(
-      id: TripTimerController.tripId ?? '',
+    final draftTrip = TripTimerController.buildTrip(
       status: 'ENDED',
-      startTime: TripTimerController.startedAt,
-      endTime: TripTimerController.endedAt,
-      distanceKm: TripTimerController.distanceKm.value,
-      drowsyCount: TripTimerController.drowsyAlertsCount,
-      phoneCount: TripTimerController.phoneAlertsCount,
+      uploadStatus: 'PENDING',
     );
 
     // Best-effort upload to backend (create/update trip + events).
-    await TripTimerController.syncEndToServer(draftTrip, recordedEvents);
+    final uploaded = await TripTimerController.syncEndToServer(draftTrip, recordedEvents);
 
     final savedTrip = await LocalTripStore.saveTrip(
-      draftTrip,
+      Trip(
+        id: draftTrip.id,
+        status: draftTrip.status,
+        startTime: draftTrip.startTime,
+        endTime: draftTrip.endTime,
+        distanceKm: draftTrip.distanceKm,
+        riskValue: draftTrip.riskValue,
+        riskLevel: draftTrip.riskLevel,
+        drowsyCount: draftTrip.drowsyCount,
+        phoneCount: draftTrip.phoneCount,
+        uploadStatus: uploaded ? 'UPLOADED' : 'PENDING',
+        serverTripId: TripTimerController.serverTripId,
+      ),
       events: recordedEvents,
     );
 
@@ -1487,6 +1492,7 @@ class _StopTripHoldScreenState extends State<StopTripHoldScreen>
         TripSummaryScreen(
           trip: savedTrip,
           localEvents: recordedEvents,
+          uploadStatus: savedTrip.uploadStatus,
         ),
       ),
       (route) => route.isFirst,
@@ -1623,13 +1629,16 @@ class _StopTripHoldScreenState extends State<StopTripHoldScreen>
 //   be uploaded until the backend adds POST /trips, so the screen says so
 //   instead of claiming it was uploaded.
 class TripSummaryScreen extends StatefulWidget {
-  const TripSummaryScreen({super.key, this.trip, this.localEvents});
+  const TripSummaryScreen({super.key, this.trip, this.localEvents, this.uploadStatus});
 
   /// The trip from the list; null = the trip that just ended on this phone.
   final Trip? trip;
 
   /// Locally recorded alert events for a trip saved on this phone.
   final List<TripEvent>? localEvents;
+
+  /// Local upload status for a just-ended trip: UPLOADED / PENDING.
+  final String? uploadStatus;
 
   @override
   State<TripSummaryScreen> createState() => _TripSummaryScreenState();
@@ -2132,8 +2141,8 @@ class _TripSummaryScreenState extends State<TripSummaryScreen> {
                 ),
                 Text(
                   uploaded
-                      ? tr('Only the summary was sent. No video left the phone.')
-                      : tr('Trip upload is coming soon. No video left the phone.'),
+                      ? tr('Trip summary uploaded to server. No video left the phone.')
+                      : tr('Saved on this phone. It will upload automatically when internet is back.'),
                   style: AppTextStyles.caption,
                 ),
               ],
@@ -2363,4 +2372,3 @@ class _TimelineRow extends StatelessWidget {
         oldDelegate.progressColor != progressColor;
   }
 }
-

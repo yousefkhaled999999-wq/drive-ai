@@ -94,6 +94,8 @@ class LocalTripStore {
             trip.riskLevel == null ? null : _riskLevelToString(trip.riskLevel),
         'drowsyCount': trip.drowsyCount,
         'phoneCount': trip.phoneCount,
+        'uploadStatus': trip.uploadStatus,
+        'serverTripId': trip.serverTripId,
       };
 
   static Map<String, dynamic> _eventToJson(TripEvent event) => {
@@ -172,6 +174,8 @@ class LocalTripStore {
       riskLevel: trip.riskLevel,
       drowsyCount: trip.drowsyCount > 0 ? trip.drowsyCount : drowsyFromEvents,
       phoneCount: trip.phoneCount > 0 ? trip.phoneCount : phoneFromEvents,
+      uploadStatus: trip.uploadStatus,
+      serverTripId: trip.serverTripId,
     );
 
     final deletedIds = await getDeletedTripIds(userId: userId);
@@ -232,3 +236,71 @@ class LocalTripStore {
     );
   }
 }
+
+  static Future<List<Trip>> getPendingTrips({String? userId}) async {
+    final trips = await getTrips(userId: userId);
+    return trips.where((t) => (t.uploadStatus ?? '').toUpperCase() == 'PENDING').toList();
+  }
+
+  /// Best-effort upload of locally pending trips. Returns number uploaded.
+  static Future<int> syncPendingTrips({String? userId}) async {
+    final pending = await getPendingTrips(userId: userId);
+    if (pending.isEmpty) return 0;
+    int uploaded = 0;
+    for (final trip in pending) {
+      try {
+        final events = await getTripEvents(trip.id, userId: userId);
+        final remote = await ApiService.uploadTrip(trip, events: events);
+        await saveTrip(
+          Trip(
+            id: trip.id,
+            status: trip.status,
+            startTime: trip.startTime,
+            endTime: trip.endTime,
+            distanceKm: trip.distanceKm,
+            riskValue: remote.riskValue ?? trip.riskValue,
+            riskLevel: remote.riskLevel ?? trip.riskLevel,
+            drowsyCount: remote.drowsyCount != 0 ? remote.drowsyCount : trip.drowsyCount,
+            phoneCount: remote.phoneCount != 0 ? remote.phoneCount : trip.phoneCount,
+            uploadStatus: 'UPLOADED',
+            serverTripId: remote.id.isNotEmpty ? remote.id : (trip.serverTripId ?? trip.id),
+          ),
+          events: events,
+          userId: userId,
+        );
+        uploaded++;
+      } catch (_) {
+        // keep pending
+      }
+    }
+    return uploaded;
+  }
+
+  /// Merge remote trips with local trips. Local PENDING trips are kept.
+  static Future<List<Trip>> mergedTrips(List<Trip> remote, {String? userId}) async {
+    final local = await getTrips(userId: userId);
+    final deleted = await getDeletedTripIds(userId: userId);
+    final byId = <String, Trip>{};
+
+    for (final t in remote) {
+      if (t.id.isEmpty || deleted.contains(t.id)) continue;
+      byId[t.id] = t;
+      // Also hide local copy when server has same id.
+    }
+
+    for (final t in local) {
+      if (t.id.isEmpty || deleted.contains(t.id)) continue;
+      final isPending = (t.uploadStatus ?? '').toUpperCase() == 'PENDING';
+      final serverId = t.serverTripId;
+      final existsOnRemote = byId.containsKey(t.id) || (serverId != null && byId.containsKey(serverId));
+      if (isPending || !existsOnRemote) {
+        // Local pending (or local-only) wins.
+        byId[t.id] = t;
+      }
+    }
+
+    final list = byId.values.toList();
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    list.sort((a, b) => (b.startTime ?? epoch).compareTo(a.startTime ?? epoch));
+    return list;
+  }
